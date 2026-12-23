@@ -1,40 +1,7 @@
-import json
-import os
-
-
-def _reject(token):
-    raise ValueError(token)
-
-
-def main():
-    src = os.environ["MAKEFUN_INPUT_DIR"]
-    dst = os.environ["MAKEFUN_OUTPUT_DIR"]
-    name = next(n for n in os.listdir(src) if n.endswith(".in"))
-    with open(os.path.join(src, name), "rb") as fh:
-        lines = fh.read().decode("utf-8").split("\n")
-    if lines[-1] == "":
-        lines.pop()
-    decode = json.JSONDecoder(parse_constant=_reject).decode
-    encode = json.JSONEncoder(ensure_ascii=True, separators=(",", ":")).encode
-    best = {}
-    for line in lines:
-        try:
-            rec = decode(line)
-        except Exception:
-            continue
-        if type(rec) is not dict:
-            continue
-        key = rec.get("id")
-        ts = rec.get("ts")
-        if type(key) is not str or not key or type(ts) is not int:
-            continue
-        prev = best.get(key)
-        if prev is None or ts > prev[0]:
-            best[key] = (ts, rec)
-    rows = sorted((ts, key, rec) for key, (ts, rec) in best.items())
-    body = "".join(encode(rec) + "\n" for _, _, rec in rows)
-    with open(os.path.join(dst, name[:-3] + ".out"), "wb") as fh:
-        fh.write(body.encode("ascii"))
-
-
-main()
+import json as J,os;S=os.environ;s=S["MAKEFUN_INPUT_DIR"];n=os.listdir(s)[0];b={}
+for L in open(s+"/"+n,"rb"):
+ try:
+  r=J.loads(L,parse_constant=int);i=r["id"];t=r["ts"]
+  if i>""and type(t)is int and t>b.get(i,[t-1])[0]:b[i]=t,i,r
+ except:0
+open(S["MAKEFUN_OUTPUT_DIR"]+"/"+n[:-2]+"out","w").writelines(J.dumps(v[2],separators=",:")+"\n"for v in sorted(b.values()))
